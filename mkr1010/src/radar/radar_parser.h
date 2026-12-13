@@ -61,9 +61,10 @@ int radar_calc_mean(const radar_frame_t *f, radar_stats_t *out);
 /* Absolute change between two stats (calc_delta_speed in the Python version). */
 radar_stats_t radar_calc_delta(const radar_stats_t *prev, const radar_stats_t *cur);
 
-/* Point (radar frame, x = sideways, y = boresight) rotated into the vehicle frame.
- * mount_deg: angle from vehicle forward to radar boresight, positive toward +lateral. z and doppler ignored. */
-void radar_to_vehicle(const radar_stats_t *p, float mount_deg, float *lateral, float *longitudinal);
+/* Sorts ranges in place (ascending), splits them into clusters wherever two neighbours differ by more
+ * than gap, and returns the point count of the NEAREST cluster with at least min_pts points. Its mean
+ * goes to out_mean. Returns 0 and leaves out_mean untouched if n == 0 or no cluster reaches min_pts. */
+int radar_cluster(float *ranges, size_t n, float gap, size_t min_pts, float *out_mean);
 
 #ifdef __cplusplus
 }

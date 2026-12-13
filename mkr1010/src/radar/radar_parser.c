@@ -152,11 +152,27 @@ int radar_calc_mean(const radar_frame_t *f, radar_stats_t *out) {
     return 0;
 }
 
-void radar_to_vehicle(const radar_stats_t *p, float mount_deg, float *lateral, float *longitudinal) {
-    float t = mount_deg * (3.14159265f / 180.0f);
-    float c = cosf(t), s = sinf(t);
-    *lateral      = p->x * c + p->y * s;
-    *longitudinal = p->y * c - p->x * s;
+int radar_cluster(float *r, size_t n, float gap, size_t min_pts, float *out_mean) {
+    if (n == 0) return 0;
+    for (size_t i = 1; i < n; i++) {                  /* insertion sort, n is small */
+        float v = r[i];
+        size_t j = i;
+        while (j > 0 && r[j - 1] > v) { r[j] = r[j - 1]; j--; }
+        r[j] = v;
+    }
+    size_t start = 0;
+    for (size_t i = 1; i <= n; i++) {
+        if (i < n && r[i] - r[i - 1] <= gap) continue;
+        size_t count = i - start;
+        if (count >= min_pts) {                       /* sorted, so the first one that fits is the nearest */
+            float sum = 0;
+            for (size_t k = start; k < i; k++) sum += r[k];
+            *out_mean = sum / (float)count;
+            return (int)count;
+        }
+        start = i;
+    }
+    return 0;
 }
 
 radar_stats_t radar_calc_delta(const radar_stats_t *prev, const radar_stats_t *cur) {

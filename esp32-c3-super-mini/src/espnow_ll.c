@@ -36,9 +36,9 @@ typedef struct {
     uint8_t data[LL_MAX_FRAME];
 } frame_item_t;
 
-static const uint8_t broadcast_mac[6] = {
-    0xFF, 0xFF, 0xFF,
-    0xFF, 0xFF, 0xFF
+// NINA-W102 STA MAC (read 2026-12-13) on the MKR WiFi 1010 receiver. Unicast gets a MAC-layer ACK and hardware retries; broadcast lost ~3% of frames. Change this if the receiver board is swapped.
+static const uint8_t peer_mac[6] = {
+    0x84, 0xCC, 0xA8, 0x2B, 0xE8, 0xA0
 };
 
 static bool s_inited = false;
@@ -93,7 +93,7 @@ static void link_tx_task(void *arg)
             if (s_radio_on) {
                 // Drop a late callback from an earlier timed-out packet.
                 xSemaphoreTake(s_send_sem, 0);
-                err = esp_now_send(broadcast_mac, pkt, LL_HDR_LEN + n);
+                err = esp_now_send(peer_mac, pkt, LL_HDR_LEN + n);
             }
             xSemaphoreGive(s_lock);
 
@@ -193,7 +193,7 @@ esp_err_t link_layer_radio_on(void)
 
     esp_now_peer_info_t peer = {0};
 
-    memcpy(peer.peer_addr, broadcast_mac, 6);
+    memcpy(peer.peer_addr, peer_mac, 6);
 
     peer.channel = ESPNOW_CHANNEL;
     peer.ifidx = WIFI_IF_STA;

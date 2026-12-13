@@ -261,7 +261,7 @@ esp_err_t bsp_power_init(void)
     const esp_pm_config_t config = {
         .max_freq_mhz = 160,
         .min_freq_mhz = 40,
-        .light_sleep_enable = true,
+        .light_sleep_enable = false,  // DEBUG (temporary): light sleep kills the USB log; restore to true
     };
 
     ESP_RETURN_ON_ERROR(

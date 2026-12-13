@@ -30,8 +30,8 @@ extern "C" {
 #define BSP_LED_ACTIVE_LEVEL      0
 
 /* UART */
-#define BSP_UART_RX               GPIO_NUM_20
-#define BSP_UART_TX               GPIO_NUM_21
+#define BSP_UART_RX               GPIO_NUM_21   // J7 pin 1 (radar TX), verified on hardware 2026-12-04
+#define BSP_UART_TX               GPIO_NUM_20   // J7 pin 2 (radar RX)
  
 /* Scheduler */
 #define BSP_SCHED_MAX_JOBS        8

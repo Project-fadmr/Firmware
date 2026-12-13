@@ -15,7 +15,7 @@ Where a value is backed only by a doc, the line says so. Where the two sides dis
 
 - Mode: long range only. The C3 sets `WIFI_PROTOCOL_LR` (ll, espnow_ll.c, `link_layer_radio_on`). Both docs agree: `espnow_ll.md` says "LR only", and `espnow_drv.md` says "long range (LR) mode".
 - Channel: 6 on the C3 (ll, espnow_ll.c, `ESPNOW_CHANNEL`) and on the MKR receivers (`mkr1010/examples/espnow_blink_example/nina_receiver/nina_receiver.ino` line 14; `mkr1010/src/nina_fw/nina_fw.ino` line 46). No secondary channel (`WIFI_SECOND_CHAN_NONE`, same function).
-- Addressing: broadcast to FF:FF:FF:FF:FF:FF (ll, espnow_ll.c, `broadcast_mac`). The peer is added with encryption off (ll, same function).
+- Addressing: unicast to the NINA-W102's MAC 84:CC:A8:2B:E8:A0 (ll, espnow_ll.c, `peer_mac`). Unicast gets a MAC-layer ACK and hardware retries. The peer is added with encryption off (ll, same function).
 - TX power: default 34 quarter-dBm, which is 8.5 dBm (ll, espnow_ll.c, `LL_TX_DEFAULT_QDBM`). `espnow_ll.md` also says 8.5 dBm. The setter accepts 8 to 84 quarter-dBm (ll, espnow_ll.c, `link_layer_set_tx_power`).
 - Wake schedule while the radio is on: connectionless wake interval 100 ms, wake window 5 ms (ll, espnow_ll.c, `LL_WAKE_INTERVAL_MS` and `LL_WAKE_WINDOW_MS`). `espnow_ll.md` states the same values.
 - Protocol version: ESP-NOW v1, so the NINA-W102 can receive it without newer IDF firmware (`espnow_ll.md`).

@@ -20,33 +20,35 @@ static const char *TAG = "awr1843";
 #define AWR1843_STR(x)  AWR1843_STR2(x)
 
 static const char *const RADAR_CFG[] = {
-    "dfeDataOutputMode 1",
-    "channelCfg 15 7 0",
-    "adcCfg 2 1",
-    "adcbufCfg -1 0 1 1 1",
-    "profileCfg 0 77 8 7 18.64 0 0 30 1 133 12499 0 0 30",
-    "chirpCfg 0 0 0 0 0 0 0 1",
-    "chirpCfg 1 1 0 0 0 0 0 2",
-    "chirpCfg 2 2 0 0 0 0 0 4",
-    "frameCfg 0 2 16 0 " AWR1843_STR(AWR1843_FRAME_PERIOD_MS) " 1 0",
-    "lowPower 0 0",
-    "guiMonitor -1 1 0 0 0 0 0",
-    "cfarCfg -1 0 2 8 4 3 0 15 1",
-    "cfarCfg -1 1 0 4 2 3 1 15 1",
-    "multiObjBeamForming -1 1 0.5",
-    "clutterRemoval -1 0",
-    "calibDcRangeSig -1 0 -5 8 256",
-    "extendedMaxVelocity -1 0",
-    "lvdsStreamCfg -1 0 0 0",
-    "compRangeBiasAndRxChanPhase 0.0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0",
-    "measureRangeBiasAndRxChanPhase 0 1.5 0.2",
-    "CQRxSatMonitor 0 3 4 31 0",
-    "CQSigImgMonitor 0 65 4",
-    "analogMonitor 0 0",
-    "aoaFovCfg -1 -90 90 -90 90",
-    "cfarFovCfg -1 0 0 49.99",
-    "cfarFovCfg -1 1 -12.18 12.18",
-    "calibData 0 0 0",
+    "dfeDataOutputMode 1", //frame-based chirping
+    "channelCfg 15 7 0", //12 virtual antennas
+    "adcCfg 2 1", //complex I/Q samples
+    "adcbufCfg -1 0 1 1 1", //~~||~~
+    // !! slope 100 MHz/us, not TI's best_range 30: at 30 a target at 0.5 m beats at 100 kHz, below the 175/350 kHz
+    // input high-pass, and anything closer than ~1.75 m vanishes. 100 gives ~18 m max range, 0.14 m resolution
+    "profileCfg 0 77 8 7 18.64 0 0 100 1 133 12499 0 0 30", //shape of the chirp
+    "chirpCfg 0 0 0 0 0 0 0 1", //chirp 1, TX1
+    "chirpCfg 1 1 0 0 0 0 0 2", //chirp 2, TX2
+    "chirpCfg 2 2 0 0 0 0 0 4", //chirp 3, TX3
+    "frameCfg 0 2 32 0 " AWR1843_STR(AWR1843_FRAME_PERIOD_MS) " 1 0", //frame: chirp 1-3 looped 32 times, every 100 ms; speed step 0.76 m/s
+    "lowPower 0 0", //default
+    "guiMonitor -1 1 0 0 0 0 0", //point list + SNR. no heatmap
+    "cfarCfg -1 0 2 8 4 3 0 15 1", //constant false alarm rate, range
+    "cfarCfg -1 1 0 4 2 3 1 15 1", //constant false alarm rate, doppler
+    "multiObjBeamForming -1 1 0.5", //2nd object at same range and speed if >= 0.5x the strongest
+    "clutterRemoval -1 0", //objects with v=0m/s are shown
+    "calibDcRangeSig -1 0 -5 8 256", //near-range spike cancellation off
+    "extendedMaxVelocity -1 0", //extended speed range off, no more than ±44 km/h
+    "lvdsStreamCfg -1 0 0 0", //default
+    "compRangeBiasAndRxChanPhase 0.0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0", //no correction as no calibration was performed
+    "measureRangeBiasAndRxChanPhase 0 1.5 0.2", //calibration mode off
+    "CQRxSatMonitor 0 3 4 31 0", //required, disabled by analogMonitor
+    "CQSigImgMonitor 0 65 4", //required, disabled by analogMonitor
+    "analogMonitor 0 0", //both monitors off
+    "aoaFovCfg -1 -90 90 -90 90", //full view
+    "cfarFovCfg -1 0 0 18", //range 0-18 m
+    "cfarFovCfg -1 1 -12.18 12.18", //full speed range
+    "calibData 0 0 0", //recalibrate on every sensor start
 };
 
 static const uint8_t MAGIC[8] = {0x02, 0x01, 0x04, 0x03, 0x06, 0x05, 0x08, 0x07};
@@ -181,6 +183,12 @@ esp_err_t awr1843_connect(void)
 
     xSemaphoreTake(cli_lock, portMAX_DELAY);
     bsp_power_no_sleep_acquire();
+
+    // !! after a C3 reboot the radar may still be streaming frames: stop them or the probe never sees the prompt
+    const char *stop = "sensorStop\r\n";
+    uart_write_bytes(RADAR_UART, stop, strlen(stop));
+    vTaskDelay(pdMS_TO_TICKS(200));
+    uart_flush_input(RADAR_UART);
 
     if (cli_probe(pdMS_TO_TICKS(500), 3, &len)) {
         ESP_LOGI(TAG, "CLI answers at %d baud", s_baud);

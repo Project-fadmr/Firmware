@@ -18,13 +18,13 @@ import serial
 log = logging.getLogger("Texas Instruments AWR1843AOPEVM Driver")
 
 # --- driver ---
-# from mmWave Demo Visualizer 3.6.0, xWR18xx_AOP, best_range: 50 m, 0.47 m res, ±11.83 m/s, 20 fps
+# from mmWave Demo Visualizer 3.6.0, xWR18xx_AOP best_range, but slope 100 instead of 30 (see awr1843_drv.c): ~18 m, 0.14 m res
 RADAR_CFG = [
     "dfeDataOutputMode 1",
     "channelCfg 15 7 0",
     "adcCfg 2 1",
     "adcbufCfg -1 0 1 1 1",
-    "profileCfg 0 77 8 7 18.64 0 0 30 1 133 12499 0 0 30",
+    "profileCfg 0 77 8 7 18.64 0 0 100 1 133 12499 0 0 30",
     "chirpCfg 0 0 0 0 0 0 0 1",
     "chirpCfg 1 1 0 0 0 0 0 2",
     "chirpCfg 2 2 0 0 0 0 0 4",
@@ -44,7 +44,7 @@ RADAR_CFG = [
     "CQSigImgMonitor 0 65 4",
     "analogMonitor 0 0",
     "aoaFovCfg -1 -90 90 -90 90",
-    "cfarFovCfg -1 0 0 49.99",
+    "cfarFovCfg -1 0 0 18",
     "cfarFovCfg -1 1 -12.18 12.18",
     "calibData 0 0 0",
 ]
